@@ -28,4 +28,14 @@ export type Job = {
   beforeImageUrl?: string;
   afterImageUrl?: string;
   createdAt: Date | Timestamp;
+  validationCode: string;
+};
+
+export type Complaint = {
+  id?: string;
+  orderId: string;
+  userId: string;
+  complaintText: string;
+  complaintDateTime: Date | Timestamp;
+  status: "open" | "in progress" | "resolved";
 };

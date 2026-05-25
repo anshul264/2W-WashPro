@@ -21,15 +21,21 @@ export function WorkerDashboard({ jobs, onUpdateJob, currentUserId }: WorkerDash
   const renderJobList = (jobList: Job[], emptyMessage: string) => {
     if (jobList.length === 0) {
       return (
-        <div className="text-center text-muted-foreground py-16">
+        <div className="text-center text-muted-foreground py-20 border-2 border-dashed rounded-xl">
           <p>{emptyMessage}</p>
         </div>
       );
     }
     return (
-      <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+      <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
         {jobList.map((job) => (
-          <JobCard key={job.id} job={job} onUpdateJob={onUpdateJob} currentUserId={currentUserId} />
+          <JobCard 
+            key={job.id} 
+            job={job} 
+            onUpdateJob={onUpdateJob} 
+            currentUserId={currentUserId} 
+            viewMode="worker"
+          />
         ))}
       </div>
     );
@@ -42,18 +48,18 @@ export function WorkerDashboard({ jobs, onUpdateJob, currentUserId }: WorkerDash
 
   return (
     <Tabs defaultValue="new" className="w-full">
-      <TabsList className="grid w-full grid-cols-3">
+      <TabsList className="flex justify-center mb-8 bg-muted/50 p-1 rounded-lg w-fit mx-auto">
         <TabsTrigger value="new">New Jobs <CounterBadge count={newJobs.length} /></TabsTrigger>
         <TabsTrigger value="ongoing">My Jobs <CounterBadge count={ongoingJobs.length} /></TabsTrigger>
         <TabsTrigger value="completed">History</TabsTrigger>
       </TabsList>
-      <TabsContent value="new" className="mt-6">
+      <TabsContent value="new" className="mt-0">
         {renderJobList(newJobs, "No new job requests at the moment.")}
       </TabsContent>
-      <TabsContent value="ongoing" className="mt-6">
+      <TabsContent value="ongoing" className="mt-0">
         {renderJobList(ongoingJobs, "You have no ongoing jobs.")}
       </TabsContent>
-      <TabsContent value="completed" className="mt-6">
+      <TabsContent value="completed" className="mt-0">
         {renderJobList(completedJobs, "You have no completed jobs yet.")}
       </TabsContent>
     </Tabs>

@@ -3,8 +3,8 @@
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm } from "react-hook-form";
 import { z } from "zod";
-import { format } from "date-fns";
-import { Calendar as CalendarIcon, Clock, DollarSign } from "lucide-react";
+import { format, startOfDay } from "date-fns";
+import { Calendar as CalendarIcon, Clock, IndianRupee } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import {
@@ -64,6 +64,9 @@ export function UserBooking({ onBookingSubmit }: UserBookingProps) {
 
   const form = useForm<BookingFormValues>({
     resolver: zodResolver(BookingFormSchema),
+    defaultValues: {
+      bookingDate: new Date(),
+    }
   });
 
   function onSubmit(data: BookingFormValues) {
@@ -127,7 +130,7 @@ export function UserBooking({ onBookingSubmit }: UserBookingProps) {
                     <div className="pt-2 flex items-start gap-4 text-sm text-muted-foreground">
                       <div className="flex-1">{selectedService.description}</div>
                       <div className="flex flex-col text-right">
-                        <span className="font-semibold text-foreground flex items-center gap-1 justify-end"><DollarSign size={14}/> {selectedService.price.toFixed(2)}</span>
+                        <span className="font-semibold text-foreground flex items-center gap-1 justify-end"><IndianRupee size={14}/> {selectedService.price.toFixed(2)}</span>
                         <span className="flex items-center gap-1 justify-end"><Clock size={14}/> {selectedService.duration} min</span>
                       </div>
                     </div>
@@ -168,7 +171,7 @@ export function UserBooking({ onBookingSubmit }: UserBookingProps) {
                           mode="single"
                           selected={field.value}
                           onSelect={field.onChange}
-                          disabled={(date) => date < new Date(new Date().toDateString())}
+                          disabled={(date) => startOfDay(date) < startOfDay(new Date())}
                           initialFocus
                         />
                       </PopoverContent>
