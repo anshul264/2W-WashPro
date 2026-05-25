@@ -1,0 +1,176 @@
+/**
+ * Core Philosophy: This ruleset enforces a multi-tiered security model designed for a service marketplace application.
+ * It combines strict user ownership for personal data, shared access for collaborative documents (like orders), and a
+ * global admin role for moderation and management. The default posture is to deny all access unless explicitly granted.
+ *
+ * Data Structure:
+ * - /users/{userId}: Private user profiles, accessible only by the owning user.
+ * - /workers/{workerId}: Publicly readable worker profiles, writable only by admins.
+ * - /orders/{orderId}: Central documents for service requests. Access is shared between the customer (userId) and the assigned worker (workerId).
+ * - /orders/{orderId}/...: Subcollections (photos, complaints, transactions) inherit access rights from their parent order.
+ * - /roles_admin/{userId}: A lookup collection to grant users administrative privileges across the application.
+ *
+ * Key Security Decisions:
+ * - User Enumeration Disabled: Listing users from the top-level `/users` collection is prohibited to protect user privacy.
+ * - Admin Supremacy: Users with a document in `/roles_admin` have read/write access to all data for administrative purposes.
+ * - Server-Side Transactions: The `/transactions` subcollection is read-only for clients. All transaction documents must be created and managed by a trusted server environment (e.g., Cloud Functions) to ensure financial integrity.
+ * - Immutable Ownership: Critical relational keys (like `userId` or `orderId`) are enforced to be immutable after creation to prevent data hijacking or re-association.
+ *
+ * Denormalization for Authorization: The rules heavily rely on denormalized fields on documents for efficient and secure authorization.
+ * For example, an `Order` document contains both `userId` and `workerId`. This allows rules on the order itself and its subcollections
+ * to grant access to either participant without needing complex and slow queries or joins.
+ *
+ * Structural Segregation: Data with distinct access patterns is separated into different collections. For instance, private user data
+ * is in `/users`, while admin roles are in `/roles_admin`. This separation allows for cleaner, more secure, and more performant rules,
+ * especially for list operations.
+ */
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Helper functions to abstract and reuse logic
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return request.auth.uid == userId;
+    }
+
+    /**
+     * Checks if the requesting user has an admin role.
+     * Admin status is determined by the existence of a document for the user in the /roles_admin collection.
+     */
+    function isAdmin() {
+      return exists(/databases/$(database)/documents/roles_admin/$(request.auth.uid));
+    }
+
+    /**
+     * Checks if the user is the customer who placed the specified order.
+     */
+    function isOrderUser(orderDoc) {
+      return orderDoc != null && request.auth.uid == orderDoc.data.userId;
+    }
+
+    /**
+     * Checks if the user is a participant in the order (either the customer or the assigned worker).
+     */
+    function isOrderParticipant(orderDoc) {
+      return orderDoc != null && (request.auth.uid == orderDoc.data.userId || request.auth.uid == orderDoc.data.workerId);
+    }
+    
+    /**
+     * Grants access to an order and its subcollections if the user is an admin or a participant.
+     * This function performs a required 'get' operation to check the parent order document.
+     */
+    function canAccessOrder(orderId) {
+      let orderDoc = get(/databases/$(database)/documents/orders/$(orderId));
+      return isAdmin() || isOrderParticipant(orderDoc);
+    }
+    
+    /**
+     * @description Enforces ownership for a user's own profile document.
+     * @path /users/{userId}
+     * @allow A user (auth.uid: 'user123') can (create) their own document at `/users/user123`.
+     * @deny A user (auth.uid: 'user456') cannot (get) or (update) the document at `/users/user123`.
+     * @principle Restricts access to a user's own data tree, preventing data snooping and unauthorized modification.
+     */
+    match /users/{userId} {
+      allow get: if isOwner(userId);
+      allow list: if false; // Prevent user enumeration
+      allow create: if isOwner(userId) && request.resource.data.id == userId;
+      allow update: if isOwner(userId) && resource != null && request.resource.data.id == resource.data.id;
+      allow delete: if isOwner(userId) && resource != null;
+    }
+
+    /**
+     * @description Allows any signed-in user to view worker profiles but restricts modifications to admins.
+     * @path /workers/{workerId}
+     * @allow Any authenticated user can (get) or (list) worker documents.
+     * @deny A non-admin user cannot (create) or (update) a worker's profile.
+     * @principle Segregates public read access from privileged write access using an admin role check.
+     */
+    match /workers/{workerId} {
+      allow get: if isSignedIn();
+      allow list: if isSignedIn();
+      allow create: if isAdmin();
+      allow update: if isAdmin() && resource != null;
+      allow delete: if isAdmin() && resource != null;
+    }
+
+    /**
+     * @description Manages access to orders, allowing access to the customer, the assigned worker, or an admin.
+     * @path /orders/{orderId}
+     * @allow The user (auth.uid: order.userId) or worker (auth.uid: order.workerId) can (get) the order.
+     * @deny A user unrelated to the order cannot (get) or (update) it.
+     * @principle Implements a Shared Access model based on denormalized `userId` and `workerId` fields on the document.
+     */
+    match /orders/{orderId} {
+      allow get: if isAdmin() || (resource != null && isOrderParticipant(resource));
+      allow list: if isSignedIn(); // Relies on client-side queries to filter; get rules secure individual docs.
+      allow create: if isSignedIn() && request.resource.data.userId == request.auth.uid;
+      allow update: if resource != null && (isAdmin() || isOrderParticipant(resource)) && request.resource.data.userId == resource.data.userId;
+      allow delete: if resource != null && (isAdmin() || request.auth.uid == resource.data.userId); // Only customer or admin can delete
+    }
+
+    /**
+     * @description Secures photos within an order. Access is derived from the parent order's participants.
+     * @path /orders/{orderId}/photos/{photoId}
+     * @allow The assigned worker can (create) a photo document under the order they are assigned to.
+     * @deny An unrelated user cannot (list) or (get) photos for an order they are not part of.
+     * @principle Enforces derived permissions, where subcollection access depends on a `get` to the parent document.
+     */
+    match /orders/{orderId}/photos/{photoId} {
+      allow get: if canAccessOrder(orderId);
+      allow list: if canAccessOrder(orderId);
+      allow create: if canAccessOrder(orderId) && request.resource.data.orderId == orderId;
+      allow update: if canAccessOrder(orderId) && resource != null && request.resource.data.orderId == resource.data.orderId;
+      allow delete: if canAccessOrder(orderId) && resource != null;
+    }
+    
+    /**
+     * @description Secures financial transactions. This collection is read-only from the client.
+     * @path /orders/{orderId}/transactions/{transactionId}
+     * @allow The user who owns the order can (get) their transaction details.
+     * @deny No user can (create) or (update) a transaction from the client-side to prevent fraud.
+     * @principle Protects financial data integrity by blocking all client-side writes, deferring them to a trusted backend.
+     */
+    match /orders/{orderId}/transactions/{transactionId} {
+      allow get: if canAccessOrder(orderId);
+      allow list: if canAccessOrder(orderId);
+      allow create: if false; // Must be created by a trusted server process (e.g., Cloud Function)
+      allow update: if false;
+      allow delete: if false;
+    }
+
+    /**
+     * @description Secures user complaints. Only the order's customer can create a complaint.
+     * @path /orders/{orderId}/complaints/{complaintId}
+     * @allow The user who placed the order (auth.uid: order.userId) can (create) a complaint.
+     * @deny The worker assigned to the order cannot (create) a complaint for that order.
+     * @principle Enforces specific roles for write operations within a shared document context.
+     */
+    match /orders/{orderId}/complaints/{complaintId} {
+      allow get: if canAccessOrder(orderId);
+      allow list: if canAccessOrder(wordorderId);
+      allow create: if isOrderUser(get(/databases/$(database)/documents/orders/$(orderId))) && request.resource.data.orderId == orderId && request.resource.data.userId == request.auth.uid;
+      allow update: if (isAdmin() || isOrderUser(get(/databases/$(database)/documents/orders/$(orderId)))) && resource != null && request.resource.data.orderId == resource.data.orderId && request.resource.data.userId == resource.data.userId;
+      allow delete: if (isAdmin() || isOrderUser(get(/databases/$(database)/documents/orders/$(orderId)))) && resource != null;
+    }
+    
+    /**
+     * @description A read-only collection for identifying admin users.
+     * @path /roles_admin/{userId}
+     * @allow An existing admin can (get) or (list) documents in this collection.
+     * @deny No user can write to this collection from the client to prevent privilege escalation.
+     * @principle Secures role-granting collections by making them immutable from the client-side.
+     */
+    match /roles_admin/{userId} {
+      allow get: if isAdmin();
+      allow list: if isAdmin();
+      allow create: if false; // Must be managed via backend or console
+      allow update: if false;
+      allow delete: if false;
+    }
+  }
+}

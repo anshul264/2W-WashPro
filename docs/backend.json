@@ -1,0 +1,401 @@
+{
+  "entities": {
+    "User": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "User",
+      "type": "object",
+      "description": "Represents a user of the 2W WashPro app.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the User entity."
+        },
+        "phoneNumber": {
+          "type": "string",
+          "description": "User's phone number used for authentication."
+        },
+        "email": {
+          "type": "string",
+          "description": "User's email address.",
+          "format": "email"
+        },
+        "firstName": {
+          "type": "string",
+          "description": "User's first name."
+        },
+        "lastName": {
+          "type": "string",
+          "description": "User's last name."
+        },
+        "address": {
+          "type": "string",
+          "description": "User's address within the residential society."
+        },
+        "createdAt": {
+          "type": "string",
+          "description": "Timestamp indicating when the user account was created.",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "phoneNumber",
+        "firstName",
+        "lastName",
+        "address",
+        "createdAt"
+      ]
+    },
+    "Worker": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "Worker",
+      "type": "object",
+      "description": "Represents a worker in the 2W WashPro app.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the Worker entity."
+        },
+        "phoneNumber": {
+          "type": "string",
+          "description": "Worker's phone number."
+        },
+        "firstName": {
+          "type": "string",
+          "description": "Worker's first name."
+        },
+        "lastName": {
+          "type": "string",
+          "description": "Worker's last name."
+        },
+        "isActive": {
+          "type": "boolean",
+          "description": "Indicates whether the worker is currently active and accepting jobs."
+        },
+        "createdAt": {
+          "type": "string",
+          "description": "Timestamp indicating when the worker account was created.",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "phoneNumber",
+        "firstName",
+        "lastName",
+        "isActive",
+        "createdAt"
+      ]
+    },
+    "Order": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "Order",
+      "type": "object",
+      "description": "Represents a washing service order placed by a user.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the Order entity."
+        },
+        "userId": {
+          "type": "string",
+          "description": "Reference to User. (Relationship: User 1:N Order)"
+        },
+        "workerId": {
+          "type": "string",
+          "description": "Reference to Worker. (Relationship: Worker 1:N Order)"
+        },
+        "serviceType": {
+          "type": "string",
+          "description": "Type of washing service (e.g., basic wash, premium wash)."
+        },
+        "scheduledDateTime": {
+          "type": "string",
+          "description": "Date and time the service is scheduled for.",
+          "format": "date-time"
+        },
+        "location": {
+          "type": "string",
+          "description": "Location of the vehicle within the residential society."
+        },
+        "status": {
+          "type": "string",
+          "description": "Current status of the order (e.g., pending, accepted, arrived, started, completed, refunded)."
+        },
+        "createdAt": {
+          "type": "string",
+          "description": "Timestamp indicating when the order was placed.",
+          "format": "date-time"
+        },
+        "price": {
+          "type": "number",
+          "description": "The price of the order"
+        }
+      },
+      "required": [
+        "id",
+        "userId",
+        "workerId",
+        "serviceType",
+        "scheduledDateTime",
+        "location",
+        "status",
+        "createdAt",
+        "price"
+      ]
+    },
+    "Photo": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "Photo",
+      "type": "object",
+      "description": "Represents a photo uploaded for an order (before or after).",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the Photo entity."
+        },
+        "orderId": {
+          "type": "string",
+          "description": "Reference to Order. (Relationship: Order 1:N Photo)"
+        },
+        "type": {
+          "type": "string",
+          "description": "Type of photo (e.g., before, after)."
+        },
+        "storagePath": {
+          "type": "string",
+          "description": "Path to the photo in Firebase Storage."
+        },
+        "uploadDateTime": {
+          "type": "string",
+          "description": "Timestamp indicating when the photo was uploaded.",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "orderId",
+        "type",
+        "storagePath",
+        "uploadDateTime"
+      ]
+    },
+    "Transaction": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "Transaction",
+      "type": "object",
+      "description": "Represents a financial transaction related to an order.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the Transaction entity."
+        },
+        "orderId": {
+          "type": "string",
+          "description": "Reference to Order. (Relationship: Order 1:N Transaction)"
+        },
+        "transactionId": {
+          "type": "string",
+          "description": "ID of the transaction provided by the payment gateway (e.g., Razorpay)."
+        },
+        "amount": {
+          "type": "number",
+          "description": "Amount of the transaction."
+        },
+        "status": {
+          "type": "string",
+          "description": "Status of the transaction (e.g., pending, completed, failed, refunded)."
+        },
+        "transactionDateTime": {
+          "type": "string",
+          "description": "Timestamp indicating when the transaction occurred.",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "orderId",
+        "transactionId",
+        "amount",
+        "status",
+        "transactionDateTime"
+      ]
+    },
+    "Complaint": {
+      "$schema": "http://json-schema.org/draft-07/schema#",
+      "title": "Complaint",
+      "type": "object",
+      "description": "Represents a complaint lodged by a user regarding an order.",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier for the Complaint entity."
+        },
+        "orderId": {
+          "type": "string",
+          "description": "Reference to Order. (Relationship: Order 1:N Complaint)"
+        },
+        "userId": {
+          "type": "string",
+          "description": "Reference to User. (Relationship: User 1:N Complaint)"
+        },
+        "complaintText": {
+          "type": "string",
+          "description": "Text of the complaint."
+        },
+        "complaintDateTime": {
+          "type": "string",
+          "description": "Timestamp indicating when the complaint was lodged.",
+          "format": "date-time"
+        },
+        "status": {
+          "type": "string",
+          "description": "Status of the complaint (e.g., open, in progress, resolved)."
+        }
+      },
+      "required": [
+        "id",
+        "orderId",
+        "userId",
+        "complaintText",
+        "complaintDateTime",
+        "status"
+      ]
+    }
+  },
+  "auth": {
+    "providers": [
+      "password",
+      "anonymous"
+    ]
+  },
+  "firestore": {
+    "structure": [
+      {
+        "path": "/users/{userId}",
+        "definition": {
+          "entityName": "User",
+          "schema": {
+            "$ref": "#/backend/entities/User"
+          },
+          "description": "Stores user profile information.  Path-based ownership ensures only the user can read/write their own data.",
+          "params": [
+            {
+              "name": "userId",
+              "description": "The unique identifier for the user."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/workers/{workerId}",
+        "definition": {
+          "entityName": "Worker",
+          "schema": {
+            "$ref": "#/backend/entities/Worker"
+          },
+          "description": "Stores worker profile information. Includes isActive to manage worker availability.",
+          "params": [
+            {
+              "name": "workerId",
+              "description": "The unique identifier for the worker."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/orders/{orderId}",
+        "definition": {
+          "entityName": "Order",
+          "schema": {
+            "$ref": "#/backend/entities/Order"
+          },
+          "description": "Stores order details.  Includes userId and workerId for associating orders with users and workers.",
+          "params": [
+            {
+              "name": "orderId",
+              "description": "The unique identifier for the order."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/orders/{orderId}/photos/{photoId}",
+        "definition": {
+          "entityName": "Photo",
+          "schema": {
+            "$ref": "#/backend/entities/Photo"
+          },
+          "description": "Stores photo metadata related to an order. Includes denormalized 'orderId' for authorization independence.",
+          "params": [
+            {
+              "name": "orderId",
+              "description": "The unique identifier for the order."
+            },
+            {
+              "name": "photoId",
+              "description": "The unique identifier for the photo."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/orders/{orderId}/transactions/{transactionId}",
+        "definition": {
+          "entityName": "Transaction",
+          "schema": {
+            "$ref": "#/backend/entities/Transaction"
+          },
+          "description": "Stores transaction details for an order. Includes denormalized 'orderId' for authorization independence.",
+          "params": [
+            {
+              "name": "orderId",
+              "description": "The unique identifier for the order."
+            },
+            {
+              "name": "transactionId",
+              "description": "The unique identifier for the transaction."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/orders/{orderId}/complaints/{complaintId}",
+        "definition": {
+          "entityName": "Complaint",
+          "schema": {
+            "$ref": "#/backend/entities/Complaint"
+          },
+          "description": "Stores complaints related to an order. Includes userId and denormalized 'orderId' for authorization independence.",
+          "params": [
+            {
+              "name": "orderId",
+              "description": "The unique identifier for the order."
+            },
+            {
+              "name": "complaintId",
+              "description": "The unique identifier for the complaint."
+            }
+          ]
+        }
+      },
+      {
+        "path": "/roles_admin/{userId}",
+        "definition": {
+          "entityName": "roles_admin",
+          "schema": {
+            "$ref": "#/backend/entities/User"
+          },
+          "description": "Collection to store admin roles. Existence of document indicates admin status.",
+          "params": [
+            {
+              "name": "userId",
+              "description": "The unique identifier for the user."
+            }
+          ]
+        }
+      }
+    ],
+    "reasoning": "The Firestore data structure is designed to support a secure and scalable 2W WashPro application. The structure emphasizes authorization independence and clear security rules, leveraging denormalization and structural segregation. User-owned data is nested under the `/users/{userId}` path, enabling simple ownership checks. Collaborative data uses membership maps for flexible role-based access. All timestamp fields should use `FieldValue.serverTimestamp()` for accurate record keeping.\n\nAuthorization Independence is achieved primarily by denormalizing authorization data (e.g., order details for photo access) into child collections like `photos`. This avoids `get()` calls in security rules and enables atomic operations. For example, the `/orders/{orderId}/photos/{photoId}` collection includes `orderId` so we can secure the photo based on its parent without needing to read the parent document.\n\nQAPs (Rules are not Filters) is supported through structural segregation. Data with different security requirements is placed in separate collections. For instance, user profiles are in `/users/{userId}`, while admin roles are in `/roles_admin/{userId}`. This ensures that rules can precisely target specific data types without overly broad filters."
+  }
+}
